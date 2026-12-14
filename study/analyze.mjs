@@ -11,7 +11,12 @@ const all = process.argv.includes('--all');
 const study = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'study.json'), 'utf8'));
 const lines = readFileSync(join(dataDir, 'runs.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
-const counted = all ? lines : lines.filter((r) => r.event === 'schedule' && r.createdAt >= study.firstCounted);
+// Counted: started by the schedule, or by the chain (deviation 2), at or after firstCounted.
+const counted = all
+  ? lines
+  : lines.filter(
+      (r) => (r.event === 'schedule' || r.runName === 'aa chain') && r.createdAt >= study.firstCounted,
+    );
 const isValid = (r) => r.hasResult && !r.appFailure && ['pass', 'inconclusive', 'regression'].includes(r.outcome);
 const valid = counted.filter(isValid);
 const errors = counted.filter((r) => !isValid(r));

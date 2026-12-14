@@ -24,7 +24,7 @@ mkdirSync(join(dataDir, 'results'), { recursive: true });
 const runs = gh(
   'api', '--paginate',
   `repos/${repo}/actions/workflows/aa.yml/runs?status=completed&per_page=100`,
-  '--jq', '.workflow_runs[] | {id, event, created_at, conclusion, run_attempt}',
+  '--jq', '.workflow_runs[] | {id, event, created_at, conclusion, run_attempt, display_title}',
 ).split('\n').filter(Boolean).map((l) => JSON.parse(l))
   .filter((r) => !seen.has(r.id))
   .sort((a, b) => a.id - b.id);
@@ -36,6 +36,7 @@ for (const run of runs) {
   const line = {
     runId: run.id,
     event: run.event,
+    runName: run.display_title ?? null,
     createdAt: run.created_at,
     conclusion: run.conclusion,
     attempt: run.run_attempt,
