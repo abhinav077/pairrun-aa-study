@@ -1,0 +1,39 @@
+# The A/A study (RULES.md): every 20 minutes, pairrun compares the frozen
+# commit (tag study-v1) with itself. Nothing changed, so any block is false.
+name: aa
+on:
+  # The schedule is turned on in the freeze commit (tag study-v1).
+  # schedule:
+  #   - cron: '*/20 * * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit to test (trial runs before the freeze); empty = the frozen tag study-v1'
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  aa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || 'study-v1' }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: study setup
+        id: setup
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # Both sides' seed uses this clock (perf/fixed-seed.mjs), so they get the same data.
+          echo "AA_SEED_NOW=$(date +%s)000" >> "$GITHUB_ENV"
+          lscpu | grep -E 'Model name|^CPU\(s\)' || true
+      # pairrun 1.1.0, pinned by commit (the v1.1.0 tag), installed from npm.
+      - uses: abhinav077/pairrun@0103a802cebaa01558dfead2e1ae95abbf05675b # v1.1.0
+        with:
+          base: ${{ steps.setup.outputs.sha }}
+          pr: ${{ steps.setup.outputs.sha }}
+          mode: full
+          pairrun-version: 1.1.0

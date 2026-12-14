@@ -11,13 +11,20 @@ app:
   start: APP_SECRET=pairrun-test-only npx --yes pnpm@12.3.4 start  # must listen on $PORT
   services: docker-compose.pairrun-db.yml  # backing services only (the database)
   ready: /api/heartbeat  # polled until it answers 200
-  seed: npx --yes pnpm@12.3.4 db:migrate && npx --yes pnpm@12.3.4 db:seed
+  # The seed runs with a fixed random sequence and clock (perf/fixed-seed.mjs), so both sides get the same data.
+  seed: npx --yes pnpm@12.3.4 db:migrate && NODE_OPTIONS="--import=$PWD/perf/fixed-seed.mjs" npx --yes pnpm@12.3.4 db:seed
   database:
     service: db  # Postgres 15+: reset between runs, queries counted
     url_env: DATABASE_URL  # pairrun sets it to each side's database
 
 flows:
   - perf/home.spec.ts
+  - perf/website-sessions.spec.ts
+  - perf/website-stats.spec.ts
+
+# Logs in once per side; every flow starts logged in.
+auth:
+  setup: perf/login.setup.ts
 
 # Warn-only to start. Measure the noise first (README: "Warn-only, then blocking").
 blocking: off

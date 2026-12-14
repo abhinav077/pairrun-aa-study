@@ -1,0 +1,7 @@
+{
+  "rules": "RULES.md",
+  "frozenTag": "study-v1",
+  "firstCounted": "2099-01-01T00:00:00Z",
+  "stop": { "validRuns": 500, "days": 7, "cpuModels": 2, "runsPerCpuModel": 50, "maxDays": 14 },
+  "claimUpperBound": 0.01
+}
