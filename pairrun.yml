@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/abhinav077/pairrun/main/schema/pairrun.schema.json
+#
+# pairrun's settings: https://github.com/abhinav077/pairrun#readme
+# 
+# init: the app uses Postgres (DATABASE_URL), so init wrote docker-compose.pairrun-db.yml for it
+# 
+version: 1
+
+app:
+  build: npx --yes pnpm@12.3.4 install --frozen-lockfile && npx --yes pnpm@12.3.4 build
+  start: APP_SECRET=pairrun-test-only npx --yes pnpm@12.3.4 start  # must listen on $PORT
+  services: docker-compose.pairrun-db.yml  # backing services only (the database)
+  ready: /api/heartbeat  # polled until it answers 200
+  seed: npx --yes pnpm@12.3.4 db:migrate && npx --yes pnpm@12.3.4 db:seed
+  database:
+    service: db  # Postgres 15+: reset between runs, queries counted
+    url_env: DATABASE_URL  # pairrun sets it to each side's database
+
+flows:
+  - perf/home.spec.ts
+
+# Warn-only to start. Measure the noise first (README: "Warn-only, then blocking").
+blocking: off
