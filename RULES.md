@@ -67,4 +67,4 @@ Two runs started by hand on 14 Dec 2026 (GitHub run ids 49377878490 and 49377892
 
 ## Deviations
 
-None yet.
+1. **14 Dec 2026, ~20:55 UTC, before any counted run:** the schedule starts a run every **10 minutes** instead of every 20 (`aa.yml`). Why: the trial runs took 10–11 minutes, so a 20-minute gap left half the time unused; two runs at once go to two separate GitHub machines and can't affect each other. Nothing else changed: same tested commit (`study-v1`), flows, settings, counting rules and stop rule. Because the stop rule also needs 7 days, the study will end with roughly 1,000 runs instead of ~500, which only narrows the interval. No counted run existed yet (GitHub hadn't started the first scheduled run), so no data is split.
