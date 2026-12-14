@@ -61,6 +61,10 @@ The same commit, flows and pairrun version, run ~100 times on one laptop with th
 
 After the stop: the first 20 counted runs give a calibrated `noise:` block; the rest are re-analysed with it to see how the rate changes. Labelled exploratory; not part of the claim.
 
+## Trial runs (before the freeze, not counted)
+
+Two runs started by hand on 14 Dec 2026 (GitHub run ids 49377878490 and 49377892589), to check the setup: both `pass`, no warnings, 10–11 job minutes, one on AMD EPYC 9V74 and one on Intel Xeon 6975P-C. They are on the `data` branch with `event: workflow_dispatch` and are not counted.
+
 ## Deviations
 
 None yet.

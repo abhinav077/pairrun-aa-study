@@ -2,9 +2,8 @@
 # commit (tag study-v1) with itself. Nothing changed, so any block is false.
 name: aa
 on:
-  # The schedule is turned on in the freeze commit (tag study-v1).
-  # schedule:
-  #   - cron: '*/20 * * * *'
+  schedule:
+    - cron: '*/20 * * * *'
   workflow_dispatch:
     inputs:
       ref:
