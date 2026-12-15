@@ -45,14 +45,52 @@ jobs:
   # Deviation 2: GitHub's schedule didn't start any run in the first 70 minutes,
   # so each chain run starts the next one when it ends. Stop the study with
   # `gh workflow disable aa.yml`.
+  # Deviation 3: starting the next run is retried, because one GitHub server
+  # error (HTTP 500) stopped the chain for 5.5 hours. A server error can still
+  # have started the run, so before each retry it checks for a newer chain run
+  # and stops if there is one: never two chains at once.
   next:
     needs: aa
     if: ${{ always() && inputs.chain }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       actions: write
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        run: gh workflow run aa.yml -R "$REPO" -f chain=true
+          THIS_RUN: ${{ github.run_id }}
+        run: |
+          # How many chain runs started after this one (the next one, once it exists).
+          newer() {
+            gh run list -R "$REPO" -w aa.yml -e workflow_dispatch -L 20 \
+              --json databaseId,displayTitle \
+              --jq "[.[] | select(.databaseId > $THIS_RUN and .displayTitle == \"aa chain\")] | length"
+          }
+          for wait in 0 15 30 60 120 240; do
+            sleep "$wait"
+            if [ "$wait" -gt 0 ]; then
+              found=$(newer || echo 0)
+              if [ "$found" -gt 0 ]; then
+                echo "The next chain run already exists: done."
+                exit 0
+              fi
+            fi
+            if out=$(gh workflow run aa.yml -R "$REPO" -f chain=true 2>&1); then
+              echo "Started the next chain run."
+              exit 0
+            fi
+            echo "Starting the next run failed: $out"
+            if echo "$out" | grep -qi 'disabled'; then
+              echo "aa.yml is disabled: the study has stopped, so no next run."
+              exit 0
+            fi
+          done
+          sleep 30
+          if [ "$(newer || echo 0)" -gt 0 ]; then
+            echo "The next chain run exists after all: done."
+            exit 0
+          fi
+          echo "::error::Could not start the next chain run after 6 tries. Restart it with: gh workflow run aa.yml -f chain=true"
+          exit 1
